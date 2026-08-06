@@ -1,0 +1,32 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: fleet-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/fleet}
+    username: ${SPRING_DATASOURCE_USERNAME:fleetflow}
+    password: ${SPRING_DATASOURCE_PASSWORD:fleetflow}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: fleet-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.LongDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+    properties:
+      spring.json.trusted.packages: "com.fleetflow.events"
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+fleet:
+  kafka:
+    topic: booking.events
