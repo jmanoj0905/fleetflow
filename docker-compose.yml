@@ -35,7 +35,9 @@ services:
       retries: 10
 
   booking-service:
-    build: ./booking-service
+    build:
+      context: .
+      dockerfile: booking-service/Dockerfile
     depends_on:
       postgres: { condition: service_healthy }
       kafka: { condition: service_healthy }
@@ -45,7 +47,9 @@ services:
     ports: ["8080:8080"]
 
   fleet-service:
-    build: ./fleet-service
+    build:
+      context: .
+      dockerfile: fleet-service/Dockerfile
     depends_on:
       postgres: { condition: service_healthy }
       kafka: { condition: service_healthy }
