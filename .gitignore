@@ -1,0 +1,29 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+nbproject/
+build/
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# Env
+.env
+
+# Local build brief (not part of the project)
+JAVA-PROJECT-BRIEF.md
