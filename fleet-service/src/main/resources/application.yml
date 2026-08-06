@@ -22,6 +22,7 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
     properties:
       spring.json.trusted.packages: "com.fleetflow.events"
+      spring.json.value.default.type: com.fleetflow.events.EventEnvelope
 management:
   endpoints:
     web:
