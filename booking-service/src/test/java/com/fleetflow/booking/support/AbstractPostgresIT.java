@@ -17,9 +17,12 @@ public abstract class AbstractPostgresIT {
 
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry r) {
-        // Kafka is stubbed off in slice tests that don't need it.
+        // No real broker in these slice tests: point at a stub address and fail
+        // fast in the background rather than blocking/retrying for a long time.
+        // KafkaAutoConfiguration stays enabled (not excluded) because
+        // BookingEventPublisher now needs a KafkaTemplate bean to wire up;
+        // any publish attempt here just fails async without affecting assertions.
         r.add("spring.kafka.bootstrap-servers", () -> "localhost:59092");
-        r.add("spring.autoconfigure.exclude",
-                () -> "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration");
+        r.add("spring.kafka.producer.properties.max.block.ms", () -> "1000");
     }
 }

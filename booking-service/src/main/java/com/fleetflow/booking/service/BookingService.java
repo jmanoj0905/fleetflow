@@ -5,7 +5,10 @@ import com.fleetflow.booking.domain.ReservationStatus;
 import com.fleetflow.booking.error.ConflictException;
 import com.fleetflow.booking.error.NotFoundException;
 import com.fleetflow.booking.repo.ReservationRepository;
+import com.fleetflow.events.BookingCancelled;
+import com.fleetflow.events.BookingConfirmed;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,11 +21,14 @@ public class BookingService {
 
     private final ReservationRepository repo;
     private final LockingStrategy strategy;
+    private final ApplicationEventPublisher events;
 
     public BookingService(ReservationRepository repo,
-                          @Value("${booking.locking.strategy:EXCLUSION}") LockingStrategy strategy) {
+                          @Value("${booking.locking.strategy:EXCLUSION}") LockingStrategy strategy,
+                          ApplicationEventPublisher events) {
         this.repo = repo;
         this.strategy = strategy;
+        this.events = events;
     }
 
     @Transactional
@@ -41,7 +47,10 @@ public class BookingService {
         Reservation r = new Reservation(vehicleId, customerId, from, to,
                 ReservationStatus.CONFIRMED);
         try {
-            return repo.saveAndFlush(r);
+            Reservation saved = repo.saveAndFlush(r);
+            events.publishEvent(new BookingCreatedEvent(
+                    new BookingConfirmed(saved.getId(), saved.getVehicleId(), from, to)));
+            return saved;
         } catch (DataIntegrityViolationException ex) {
             // EXCLUSION strategy: the exclusion constraint rejected the overlap.
             throw new ConflictException("Vehicle already booked for that window");
@@ -58,6 +67,9 @@ public class BookingService {
     public Reservation cancel(long id) {
         Reservation r = get(id);
         r.setStatus(ReservationStatus.CANCELLED);
-        return repo.save(r);
+        Reservation saved = repo.save(r);
+        events.publishEvent(new BookingCreatedEvent(
+                new BookingCancelled(saved.getId(), saved.getVehicleId())));
+        return saved;
     }
 }
