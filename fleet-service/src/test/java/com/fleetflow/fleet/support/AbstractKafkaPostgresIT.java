@@ -11,9 +11,11 @@ import org.testcontainers.utility.DockerImageName;
 public abstract class AbstractKafkaPostgresIT {
 
     @Container @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16");
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16")
+            .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withOomScoreAdj(-500));
 
     @Container @ServiceConnection
-    static ConfluentKafkaContainer kafka =
-            new ConfluentKafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.8.0"));
+    protected static ConfluentKafkaContainer kafka =
+            new ConfluentKafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.8.0"))
+                    .withEnv("KAFKA_HEAP_OPTS", "-Xmx300m -Xms300m");
 }
