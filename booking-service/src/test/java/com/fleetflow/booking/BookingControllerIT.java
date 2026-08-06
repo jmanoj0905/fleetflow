@@ -54,4 +54,22 @@ class BookingControllerIT extends AbstractPostgresIT {
     void missingBooking_returns404() throws Exception {
         mvc.perform(get("/api/v1/bookings/999999")).andExpect(status().isNotFound());
     }
+
+    @Test
+    void availabilityReflectsBookings() throws Exception {
+        String body = """
+            {"vehicleId":1,"customerId":10,
+             "from":"2026-09-10T10:00:00Z","to":"2026-09-10T12:00:00Z"}
+            """;
+        mvc.perform(post("/api/v1/bookings").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/vehicles/1/availability")
+                        .param("from","2026-09-10T11:00:00Z").param("to","2026-09-10T13:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false));
+        mvc.perform(get("/api/v1/vehicles/1/availability")
+                        .param("from","2026-09-11T10:00:00Z").param("to","2026-09-11T12:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true));
+    }
 }
