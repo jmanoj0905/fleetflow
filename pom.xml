@@ -21,6 +21,10 @@
     <properties>
         <java.version>21</java.version>
         <maven.compiler.release>21</maven.compiler.release>
+        <!-- Pin the Docker client API version so Testcontainers' docker-java does
+             not fall back to 1.32, which some daemons (e.g. min API 1.40) reject.
+             Harmless on CI runners, which support this version and above. -->
+        <docker.api.version>1.41</docker.api.version>
     </properties>
 
     <modules>
@@ -28,4 +32,18 @@
         <module>booking-service</module>
         <module>fleet-service</module>
     </modules>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <api.version>${docker.api.version}</api.version>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
