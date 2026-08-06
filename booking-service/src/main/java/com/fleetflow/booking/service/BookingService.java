@@ -9,6 +9,7 @@ import com.fleetflow.events.BookingCancelled;
 import com.fleetflow.events.BookingConfirmed;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +54,14 @@ public class BookingService {
             return saved;
         } catch (DataIntegrityViolationException ex) {
             // EXCLUSION strategy: the exclusion constraint rejected the overlap.
+            throw new ConflictException("Vehicle already booked for that window");
+        } catch (ConcurrencyFailureException ex) {
+            // EXCLUSION strategy: Postgres can raise 40P01 "deadlock detected ...
+            // while checking exclusion constraint" when two overlapping inserts
+            // race, which Spring maps to CannotAcquireLockException (a
+            // ConcurrencyFailureException), not DataIntegrityViolationException.
+            // A deadlock during the exclusion check means a competing overlapping
+            // booking won the race, so this is semantically a conflict too.
             throw new ConflictException("Vehicle already booked for that window");
         }
     }

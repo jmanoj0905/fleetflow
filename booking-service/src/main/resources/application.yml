@@ -7,6 +7,17 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/booking}
     username: ${SPRING_DATASOURCE_USERNAME:fleetflow}
     password: ${SPRING_DATASOURCE_PASSWORD:fleetflow}
+    hikari:
+      # EXCLUSION locking has no serialization point: a burst of concurrent
+      # writers for the same vehicle/window all attempt the constrained insert
+      # at once, and Postgres only detects each deadlock after
+      # deadlock_timeout (~1s default), so contending transactions hold their
+      # JDBC connection for about that long. A too-small pool then collapses
+      # burst throughput and callers exceed connection-timeout waiting for a
+      # connection (CannotCreateTransactionException), independent of the
+      # eventual 409 conflict result. Size the pool for real concurrency
+      # during such bursts rather than just widening the wait.
+      maximum-pool-size: 48
   jpa:
     hibernate:
       ddl-auto: validate
