@@ -13,7 +13,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             SELECT * FROM reservation
             WHERE vehicle_id = :vehicleId
               AND status = 'CONFIRMED'
-              AND period && tstzrange(:startTs, :endTs, '[)')
+              AND period && tstzrange(CAST(:startTs AS timestamptz), CAST(:endTs AS timestamptz), '[)')
             """, nativeQuery = true)
     List<Reservation> findOverlapping(@Param("vehicleId") long vehicleId,
                                       @Param("startTs") String startTs,
