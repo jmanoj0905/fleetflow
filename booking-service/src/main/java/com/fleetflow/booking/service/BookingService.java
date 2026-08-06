@@ -56,12 +56,19 @@ public class BookingService {
             // EXCLUSION strategy: the exclusion constraint rejected the overlap.
             throw new ConflictException("Vehicle already booked for that window");
         } catch (ConcurrencyFailureException ex) {
-            // EXCLUSION strategy: Postgres can raise 40P01 "deadlock detected ...
-            // while checking exclusion constraint" when two overlapping inserts
-            // race, which Spring maps to CannotAcquireLockException (a
-            // ConcurrencyFailureException), not DataIntegrityViolationException.
-            // A deadlock during the exclusion check means a competing overlapping
-            // booking won the race, so this is semantically a conflict too.
+            // EXCLUSION strategy only: Postgres can raise 40P01 "deadlock
+            // detected ... while checking exclusion constraint" when two
+            // overlapping inserts race, which Spring maps to
+            // CannotAcquireLockException (a ConcurrencyFailureException), not
+            // DataIntegrityViolationException. A deadlock during the exclusion
+            // check means a competing overlapping booking won the race, so
+            // this is semantically a conflict too. Under PESSIMISTIC, writers
+            // are already serialised by repo.lockVehicle(), so a
+            // ConcurrencyFailureException here is an unrelated transient
+            // failure, not a booking conflict — let it propagate.
+            if (strategy == LockingStrategy.PESSIMISTIC) {
+                throw ex;
+            }
             throw new ConflictException("Vehicle already booked for that window");
         }
     }

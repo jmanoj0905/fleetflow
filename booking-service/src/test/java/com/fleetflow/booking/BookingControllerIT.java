@@ -27,6 +27,7 @@ class BookingControllerIT extends AbstractPostgresIT {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
                 .andReturn().getResponse().getHeader("Location");
 
         mvc.perform(get(location))

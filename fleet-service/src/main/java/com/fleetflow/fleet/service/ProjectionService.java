@@ -1,6 +1,9 @@
 package com.fleetflow.fleet.service;
 
-import com.fleetflow.events.*;
+import com.fleetflow.events.BookingCancelled;
+import com.fleetflow.events.BookingCompleted;
+import com.fleetflow.events.BookingConfirmed;
+import com.fleetflow.events.BookingEvent;
 import com.fleetflow.fleet.domain.ProcessedEvent;
 import com.fleetflow.fleet.domain.VehicleAvailability;
 import com.fleetflow.fleet.repo.ProcessedEventRepository;
