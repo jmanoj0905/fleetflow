@@ -37,7 +37,5 @@ management:
       exposure:
         include: health,info,metrics
 booking:
-  locking:
-    strategy: EXCLUSION
   kafka:
     topic: booking.events

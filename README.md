@@ -54,14 +54,9 @@ CREATE TABLE reservation (
 );
 ```
 
-`booking-service` supports two enforcement strategies, selectable via `booking.locking.strategy`:
+`booking-service` relies purely on the Postgres `EXCLUDE USING gist` constraint — no application-level locking. A losing transaction gets a constraint-violation (or, under a race, a deadlock while checking the constraint), which the service maps to `409 Conflict`. Correctness is enforced by the database itself, even if application code has bugs.
 
-| Strategy | Mechanism | Tradeoff |
-| --- | --- | --- |
-| `EXCLUSION` | Relies purely on the Postgres `EXCLUDE USING gist` constraint; a losing transaction gets a constraint-violation, mapped to `409`. | No explicit locking, scales well under contention, correctness enforced by the database itself even if application code has bugs. Requires `btree_gist` and careful mapping of the unique-violation SQLSTATE to a 409 response. |
-| `PESSIMISTIC` | Takes an explicit row-level lock (`SELECT ... FOR UPDATE`) on the vehicle before checking for overlaps and inserting. | Easier to reason about in application code and portable to databases without exclusion constraints, but serializes all writers for a given vehicle and pays lock-wait latency under high contention. |
-
-Both strategies are proven correct under real concurrency by integration tests that fire **N=200** simultaneous booking requests for the same vehicle and time window from a thread pool released by a shared latch (no artificial staggering). Result for both strategies:
+This is proven correct under real concurrency by an integration test that fires **N=200** simultaneous booking requests for the same vehicle and time window from a thread pool released by a shared latch (no artificial staggering). Result:
 
 ```
 created   = 1
@@ -102,7 +97,7 @@ curl -s localhost:8081/api/v1/fleet/vehicles
 mvn verify
 ```
 
-Runs unit tests plus all `*IT` integration tests (Testcontainers-backed Postgres and Kafka, including the N=200 concurrency proofs for both locking strategies, event publishing, idempotent consumption, and the full HTTP API) via the Failsafe plugin. Docker must be running locally.
+Runs unit tests plus all `*IT` integration tests (Testcontainers-backed Postgres and Kafka, including the N=200 concurrency proof, event publishing, idempotent consumption, and the full HTTP API) via the Failsafe plugin. Docker must be running locally.
 
 ## API documentation
 

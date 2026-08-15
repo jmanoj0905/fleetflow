@@ -12,13 +12,6 @@ public abstract class AbstractPostgresIT {
 
     @Container
     @ServiceConnection
-    // Different @TestPropertySource values (PESSIMISTIC vs EXCLUSION) force
-    // Spring to cache separate application contexts, each with its own Hikari
-    // pool (see booking-service application.yml maximum-pool-size). Multiple
-    // ITs can therefore hold connections against this one container at the
-    // same time, so raise Postgres' default max_connections (100) well above
-    // what those pools can sum to.
-    //
     // deadlock_timeout=100ms (default 1000ms): a burst of concurrent
     // EXCLUSION-locking inserts for the same vehicle/window produces a chain
     // of pairwise lock cycles on the GiST index, resolved one at a time by

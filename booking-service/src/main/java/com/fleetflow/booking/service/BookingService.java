@@ -7,7 +7,6 @@ import com.fleetflow.booking.error.NotFoundException;
 import com.fleetflow.booking.repo.ReservationRepository;
 import com.fleetflow.events.BookingCancelled;
 import com.fleetflow.events.BookingConfirmed;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -15,20 +14,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 
 @Service
 public class BookingService {
 
     private final ReservationRepository repo;
-    private final LockingStrategy strategy;
     private final ApplicationEventPublisher events;
 
-    public BookingService(ReservationRepository repo,
-                          @Value("${booking.locking.strategy:EXCLUSION}") LockingStrategy strategy,
-                          ApplicationEventPublisher events) {
+    public BookingService(ReservationRepository repo, ApplicationEventPublisher events) {
         this.repo = repo;
-        this.strategy = strategy;
         this.events = events;
     }
 
@@ -36,14 +30,6 @@ public class BookingService {
     public Reservation book(long vehicleId, long customerId, Instant from, Instant to) {
         if (!from.isBefore(to)) {
             throw new IllegalArgumentException("from must be before to");
-        }
-        if (strategy == LockingStrategy.PESSIMISTIC) {
-            repo.lockVehicle(vehicleId); // serialise writers for this vehicle
-            String s = DateTimeFormatter.ISO_INSTANT.format(from);
-            String e = DateTimeFormatter.ISO_INSTANT.format(to);
-            if (!repo.findOverlapping(vehicleId, s, e).isEmpty()) {
-                throw new ConflictException("Vehicle already booked for that window");
-            }
         }
         Reservation r = new Reservation(vehicleId, customerId, from, to,
                 ReservationStatus.CONFIRMED);
@@ -53,22 +39,16 @@ public class BookingService {
                     new BookingConfirmed(saved.getId(), saved.getVehicleId(), from, to)));
             return saved;
         } catch (DataIntegrityViolationException ex) {
-            // EXCLUSION strategy: the exclusion constraint rejected the overlap.
+            // The exclusion constraint rejected the overlap.
             throw new ConflictException("Vehicle already booked for that window");
         } catch (ConcurrencyFailureException ex) {
-            // EXCLUSION strategy only: Postgres can raise 40P01 "deadlock
-            // detected ... while checking exclusion constraint" when two
-            // overlapping inserts race, which Spring maps to
-            // CannotAcquireLockException (a ConcurrencyFailureException), not
-            // DataIntegrityViolationException. A deadlock during the exclusion
-            // check means a competing overlapping booking won the race, so
-            // this is semantically a conflict too. Under PESSIMISTIC, writers
-            // are already serialised by repo.lockVehicle(), so a
-            // ConcurrencyFailureException here is an unrelated transient
-            // failure, not a booking conflict — let it propagate.
-            if (strategy == LockingStrategy.PESSIMISTIC) {
-                throw ex;
-            }
+            // Postgres can raise 40P01 "deadlock detected ... while checking
+            // exclusion constraint" when two overlapping inserts race, which
+            // Spring maps to CannotAcquireLockException (a
+            // ConcurrencyFailureException), not DataIntegrityViolationException.
+            // A deadlock during the exclusion check means a competing
+            // overlapping booking won the race, so this is semantically a
+            // conflict too.
             throw new ConflictException("Vehicle already booked for that window");
         }
     }
